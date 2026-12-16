@@ -461,15 +461,17 @@ class _Shortcuts extends StatelessWidget {
                   children: [
                     IconBadge(i.$1, size: 38),
                     const SizedBox(height: 8),
-                    Text(
-                      i.$2,
-                      style: context.tt.bodySmall?.copyWith(
-                        color: context.cs.onSurface,
-                        fontWeight: FontWeight.w600,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        i.$2,
+                        style: context.tt.bodySmall?.copyWith(
+                          color: context.cs.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
                       ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
