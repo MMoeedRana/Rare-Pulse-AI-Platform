@@ -6,6 +6,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../core/services/firebase_services.dart';
+import '../../core/widgets/app_buttons.dart';
+import '../../data/repositories/repository_providers.dart';
 import 'notification_providers.dart';
 
 class NotificationPreferencesScreen extends ConsumerWidget {
@@ -15,6 +18,7 @@ class NotificationPreferencesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(notificationPrefsProvider);
     final ctrl = ref.read(notificationPrefsProvider.notifier);
+    final push = ref.watch(pushStatusProvider);
 
     Widget tile(
       String title,
@@ -105,11 +109,43 @@ class NotificationPreferencesScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        const InfoBanner(
-          'Preferences apply to in-app alerts. Phone push notifications are not active in this version.',
-          icon: Icons.info_outline_rounded,
+        const SectionHeader('Phone notifications'),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Local alerts appear on this device when new unusual activity is detected.',
+                style: context.tt.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SecondaryButton(
+                label: 'Allow notifications',
+                icon: Icons.notifications_active_outlined,
+                onPressed: () async {
+                  final ok = await ref
+                      .read(notificationServiceProvider)
+                      .requestPermission();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok ? 'Notifications allowed' : 'Notifications are not allowed. You can enable them in system settings.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        InfoBanner(switch (push.value) {
+          PushStatus.ready => 'Firebase is configured and this device can register for push. Remote push only works once a server sends messages.',
+          PushStatus.denied => 'Push permission was denied for this device.',
+          _ => 'Remote push (Firebase Cloud Messaging) is not configured. Only on-device alerts are active.',
+        }, icon: Icons.cloud_outlined),
       ],
     );
   }

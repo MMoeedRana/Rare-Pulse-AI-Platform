@@ -40,7 +40,7 @@ class DashboardScreen extends ConsumerWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(areaRisksProvider);
+            ref.invalidate(analysisProvider);
             ref.invalidate(alertsProvider);
             ref.invalidate(reportsProvider);
           },
@@ -55,7 +55,7 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 AsyncBody<AreaRisk?>(
                   value: selected,
-                  onRetry: () => ref.invalidate(areaRisksProvider),
+                  onRetry: () => ref.invalidate(analysisProvider),
                   data: (a) => a == null
                       ? const SizedBox.shrink()
                       : _AreaOverview(areaRisk: a),
@@ -75,7 +75,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 AsyncBody<List<AreaRisk>>(
                   value: risks,
-                  onRetry: () => ref.invalidate(areaRisksProvider),
+                  onRetry: () => ref.invalidate(analysisProvider),
                   data: (list) => _AreaStrip(list: list),
                 ),
                 SectionHeader(
@@ -249,7 +249,7 @@ class _AreaOverview extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Updated ${Fmt.ago(a.updatedAt)} · Demo analysis',
+            'Updated ${Fmt.ago(a.updatedAt)} · ${a.isDemo ? 'Demo analysis' : 'ML analysis'}',
             style: context.tt.bodySmall,
           ),
         ],

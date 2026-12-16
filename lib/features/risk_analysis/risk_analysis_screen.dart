@@ -16,19 +16,23 @@ import '../../core/widgets/risk_badge.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/models/risk_assessment.dart';
 import '../health_map/area_providers.dart';
+import 'prediction_api_client.dart';
+import 'risk_analysis_service.dart';
 
 class RiskAnalysisScreen extends ConsumerWidget {
   const RiskAnalysisScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(areaRisksProvider);
+    final value = ref.watch(analysisProvider);
     return AppPage(
       title: 'AI risk analysis',
-      body: AsyncBody<List<AreaRisk>>(
+      body: AsyncBody<AnalysisResult>(
         value: value,
-        onRetry: () => ref.invalidate(areaRisksProvider),
-        data: (list) {
+        onRetry: () => ref.invalidate(analysisProvider),
+        data: (result) {
+          final list = result.risks;
+          final isMl = result.source == AnalysisSource.ml;
           final sorted = [...list]
             ..sort((a, b) => b.assessment.ratio.compareTo(a.assessment.ratio));
           final unusual = sorted.where((r) => r.assessment.isUnusual).toList();
@@ -38,13 +42,29 @@ class RiskAnalysisScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              InfoBanner(
-                'This screen uses a transparent rule-based demo heuristic on synthetic sample data. '
-                'It is not a trained machine-learning model and not a medically validated prediction.',
-                title: 'DEMO ANALYSIS',
-                icon: Icons.science_outlined,
-                color: context.cs.error,
-              ),
+              if (isMl)
+                const InfoBanner(
+                  'Results come from the configured ML server. They are statistical estimates, '
+                  'not medically validated outbreak predictions.',
+                  title: 'ML ANALYSIS',
+                  icon: Icons.hub_outlined,
+                )
+              else
+                InfoBanner(
+                  'This screen uses a transparent rule-based demo heuristic on synthetic sample data. '
+                  'It is not a trained machine-learning model and not a medically validated prediction.',
+                  title: 'DEMO ANALYSIS',
+                  icon: Icons.science_outlined,
+                  color: context.cs.error,
+                ),
+              if (result.notice != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                InfoBanner(
+                  result.notice!,
+                  icon: Icons.cloud_off_outlined,
+                  color: const Color(0xFFE7A640),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               AppCard(
                 child: Column(
@@ -52,14 +72,20 @@ class RiskAnalysisScreen extends ConsumerWidget {
                     _StatusRow(
                       icon: Icons.rule_rounded,
                       label: 'Active mode',
-                      value: 'Demo heuristic',
+                      value: isMl ? 'ML server' : 'Demo heuristic',
                       valueColor: context.cs.secondary,
                     ),
                     const Divider(height: 22),
-                    const _StatusRow(
-                      icon: Icons.cloud_off_outlined,
+                    _StatusRow(
+                      icon: isMl
+                          ? Icons.cloud_done_outlined
+                          : Icons.cloud_off_outlined,
                       label: 'ML server',
-                      value: 'Not connected',
+                      value: isMl
+                          ? 'Connected'
+                          : (mlApiBaseUrl.isEmpty
+                                ? 'Not configured'
+                                : 'Unavailable'),
                     ),
                     const Divider(height: 22),
                     _StatusRow(
@@ -209,6 +235,13 @@ class _AreaRow extends StatelessWidget {
             'Top pattern: ${a.topCombination.map((s) => s.label).join(' + ')}',
             style: context.tt.bodySmall,
           ),
+          if (a.forecast.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              'Next 3 days (${a.isDemo ? 'linear trend, demo' : 'ML forecast'}): ${a.forecast.join(', ')} reports/day',
+              style: context.tt.bodySmall,
+            ),
+          ],
           const SizedBox(height: 2),
           Text(
             a.reasons.first,

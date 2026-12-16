@@ -33,7 +33,7 @@ class AreaDetailsScreen extends ConsumerWidget {
       title: value.value?.area.name ?? 'Area details',
       body: AsyncBody<AreaRisk?>(
         value: value,
-        onRetry: () => ref.invalidate(areaRisksProvider),
+        onRetry: () => ref.invalidate(analysisProvider),
         data: (r) {
           if (r == null) {
             return const EmptyState(

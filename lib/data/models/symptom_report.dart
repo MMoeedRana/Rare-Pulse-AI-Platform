@@ -25,6 +25,34 @@ class SymptomReport {
   /// True for synthetic demo records.
   final bool isSample;
 
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'userId': userId,
+    'createdAt': createdAt.toIso8601String(),
+    'symptoms': symptoms.map((s) => s.name).toList(),
+    'severity': severity.name,
+    'duration': duration.name,
+    'areaId': areaId,
+    'description': description,
+    'isSample': isSample,
+  };
+
+  /// Throws if the record is malformed (callers skip corrupt records).
+  factory SymptomReport.fromMap(Map<dynamic, dynamic> m) => SymptomReport(
+    id: m['id'] as String,
+    userId: m['userId'] as String,
+    createdAt: DateTime.parse(m['createdAt'] as String),
+    symptoms: [
+      for (final n in m['symptoms'] as List)
+        SymptomType.values.byName(n as String),
+    ],
+    severity: Severity.values.byName(m['severity'] as String),
+    duration: SymptomDuration.values.byName(m['duration'] as String),
+    areaId: m['areaId'] as String,
+    description: (m['description'] as String?) ?? '',
+    isSample: (m['isSample'] as bool?) ?? false,
+  );
+
   /// Used to detect accidental duplicate submissions.
   String get signature =>
       '$areaId|${severity.name}|${duration.name}|'

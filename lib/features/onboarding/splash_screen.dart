@@ -8,6 +8,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../authentication/auth_provider.dart';
 import '../settings/settings_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -23,8 +24,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 1600), () {
+    _timer = Timer(const Duration(milliseconds: 1600), () async {
+      await ref.read(authProvider.notifier).restore();
       if (!mounted) return;
+      if (ref.read(authProvider) != null) {
+        context.go(Routes.home);
+        return;
+      }
       final done = ref.read(settingsProvider).onboardingDone;
       context.go(done ? Routes.login : Routes.welcome);
     });

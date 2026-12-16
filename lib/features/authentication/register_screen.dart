@@ -11,6 +11,7 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../data/datasources/sample_data.dart';
+import '../../data/repositories/repository_providers.dart';
 import 'auth_provider.dart';
 import '../../core/constants/app_constants.dart';
 
@@ -197,11 +198,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onPressed: _submit,
             ),
             const SizedBox(height: 14),
-            const InfoBanner(
-              'Accounts are created in demo mode on this device and are not verified server accounts.',
-              icon: Icons.science_outlined,
-            ),
-            const SizedBox(height: 14),
+            if (ref.watch(isDemoAuthProvider)) ...[
+              const InfoBanner(
+                'Accounts are created in demo mode on this device and are not verified server accounts.',
+                icon: Icons.science_outlined,
+              ),
+              const SizedBox(height: 14),
+            ],
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,

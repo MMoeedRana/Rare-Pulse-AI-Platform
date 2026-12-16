@@ -8,6 +8,15 @@ class AuthController extends Notifier<AppUser?> {
   @override
   AppUser? build() => null;
 
+  /// Restores a persisted session at app start.
+  Future<void> restore() async {
+    try {
+      state = await ref.read(authRepositoryProvider).currentUser();
+    } catch (_) {
+      state = null;
+    }
+  }
+
   Future<void> login(String email, String password) async {
     state = await ref.read(authRepositoryProvider).login(email, password);
   }

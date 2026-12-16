@@ -19,6 +19,26 @@ class AppUser {
   /// True for local demo accounts (not verified server accounts).
   final bool isDemo;
 
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'areaId': areaId,
+    'phone': phone,
+    'createdAt': createdAt.toIso8601String(),
+    'isDemo': isDemo,
+  };
+
+  factory AppUser.fromMap(Map<dynamic, dynamic> m) => AppUser(
+    id: m['id'] as String,
+    name: m['name'] as String,
+    email: m['email'] as String,
+    areaId: m['areaId'] as String,
+    phone: (m['phone'] as String?) ?? '',
+    createdAt: DateTime.parse(m['createdAt'] as String),
+    isDemo: (m['isDemo'] as bool?) ?? true,
+  );
+
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     if (parts.isEmpty) return '?';
@@ -54,6 +74,25 @@ class NotificationPreference {
   final bool low;
   final bool myAreaOnly;
   final bool dailySummary;
+
+  Map<String, dynamic> toMap() => {
+    'alertsEnabled': alertsEnabled,
+    'high': high,
+    'medium': medium,
+    'low': low,
+    'myAreaOnly': myAreaOnly,
+    'dailySummary': dailySummary,
+  };
+
+  factory NotificationPreference.fromMap(Map<dynamic, dynamic> m) =>
+      NotificationPreference(
+        alertsEnabled: (m['alertsEnabled'] as bool?) ?? true,
+        high: (m['high'] as bool?) ?? true,
+        medium: (m['medium'] as bool?) ?? true,
+        low: (m['low'] as bool?) ?? false,
+        myAreaOnly: (m['myAreaOnly'] as bool?) ?? false,
+        dailySummary: (m['dailySummary'] as bool?) ?? false,
+      );
 
   NotificationPreference copyWith({
     bool? alertsEnabled,

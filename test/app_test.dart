@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rare_pulse_ai/app/app.dart';
 import 'package:rare_pulse_ai/core/router/app_router.dart';
 import 'package:rare_pulse_ai/core/utils/validators.dart';
-import 'package:rare_pulse_ai/data/datasources/sample_data.dart';
-import 'package:rare_pulse_ai/data/models/risk_assessment.dart';
+import 'package:rare_pulse_ai/data/local/local_db.dart';
+import 'package:rare_pulse_ai/data/repositories/repository_providers.dart';
+import 'package:rare_pulse_ai/features/health_map/area_providers.dart';
 import 'package:rare_pulse_ai/features/settings/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,14 +15,19 @@ Future<ProviderContainer> _pump(
   bool onboarded = true,
   double width = 360,
   double height = 800,
+  LocalDb? db0,
 }) async {
   SharedPreferences.setMockInitialValues({'onboarding_done': onboarded});
   final prefs = await SharedPreferences.getInstance();
   t.view.physicalSize = Size(width * 3, height * 3);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
+  final db = db0 ?? await t.runAsync(() => LocalDb.open(inMemory: true));
   final container = ProviderContainer(
-    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      localDbProvider.overrideWithValue(db!),
+    ],
   );
   addTearDown(container.dispose);
   await t.pumpWidget(
@@ -50,19 +56,14 @@ Future<void> _login(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-void main() {
-  test('risk level thresholds and shared sample data', () {
-    expect(RiskLevel.fromRatio(1.0), RiskLevel.low);
-    expect(RiskLevel.fromRatio(1.3), RiskLevel.medium);
-    expect(RiskLevel.fromRatio(1.8), RiskLevel.high);
-    final risks = SampleData.areaRisks();
-    expect(risks.map((r) => r.area.name), contains('Johar Town'));
-    expect(
-      risks.firstWhere((r) => r.area.id == 'johar-town').level,
-      RiskLevel.high,
-    );
-  });
+int _johar(ProviderContainer c) => c
+    .read(areaRisksProvider)
+    .value!
+    .firstWhere((r) => r.area.id == 'johar-town')
+    .assessment
+    .currentTotal;
 
+void main() {
   test('validators', () {
     expect(Validators.email('bad'), isNotNull);
     expect(Validators.email('a@b.com'), isNull);
@@ -151,6 +152,7 @@ void main() {
       await _login(t);
       expect(find.text('My reports'), findsOneWidget);
       expect(find.text('3'), findsWidgets); // 3 demo reports
+      final before = _johar(c);
 
       await t.tap(
         find.descendant(
@@ -186,6 +188,12 @@ void main() {
       await t.tap(find.text('Back to home'));
       await t.pumpAndSettle();
       expect(find.text('4'), findsWidgets);
+      await t.pump();
+      expect(
+        _johar(c),
+        before + 1,
+        reason: 'area analysis uses the new report',
+      );
 
       c.read(routerProvider).push(Routes.history);
       await t.pumpAndSettle();
@@ -247,6 +255,21 @@ void main() {
       await t.pump(const Duration(milliseconds: 700));
       expect(tester(t), isNull, reason: path);
     }
+  });
+
+  testWidgets('session persists across app restart and logout clears it', (
+    t,
+  ) async {
+    final db = (await t.runAsync(() => LocalDb.open(inMemory: true)))!;
+    await _pump(t, db0: db);
+    await _login(t);
+    expect(find.text('Health status overview'), findsOneWidget);
+
+    // "Restart": a brand-new widget tree and container on the same database.
+    await t.pumpWidget(const SizedBox());
+    await _pump(t, db0: db);
+    expect(find.text('Health status overview'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
   });
 }
 

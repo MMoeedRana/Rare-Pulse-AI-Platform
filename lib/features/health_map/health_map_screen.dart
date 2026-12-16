@@ -75,7 +75,7 @@ class _HealthMapScreenState extends ConsumerState<HealthMapScreen> {
     return Scaffold(
       body: AsyncBody<List<AreaRisk>>(
         value: risks,
-        onRetry: () => ref.invalidate(areaRisksProvider),
+        onRetry: () => ref.invalidate(analysisProvider),
         data: (list) {
           final selectedId = ref.watch(mapSelectionProvider);
           final selected = list

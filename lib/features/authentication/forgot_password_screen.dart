@@ -10,6 +10,7 @@ import '../../core/widgets/app_buttons.dart';
 import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/common_widgets.dart';
+import '../../data/repositories/repository_providers.dart';
 import 'auth_provider.dart';
 import '../../core/constants/app_constants.dart';
 
@@ -76,9 +77,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
             const SizedBox(height: 28),
             if (_sent) ...[
-              const InfoBanner(
-                'Demo mode: no email was sent. With a real account provider, a reset link would be delivered to this address.',
-                title: 'Request recorded',
+              InfoBanner(
+                ref.watch(isDemoAuthProvider)
+                    ? 'Demo mode: no email was sent. With a real account provider, a reset link would be delivered to this address.'
+                    : 'If an account exists for this email, a reset link has been sent.',
+                title: ref.watch(isDemoAuthProvider)
+                    ? 'Demo request recorded'
+                    : 'Check your inbox',
                 icon: Icons.check_circle_outline_rounded,
               ),
               const SizedBox(height: 20),

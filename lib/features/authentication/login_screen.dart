@@ -12,6 +12,7 @@ import '../../core/widgets/app_page.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/common_widgets.dart';
 import '../../data/datasources/sample_data.dart';
+import '../../data/repositories/repository_providers.dart';
 import 'auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -123,18 +124,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _submit,
                 ),
                 const SizedBox(height: 20),
-                InfoBanner(
-                  '${AppConstants.demoAccountNotice}\nTry ${SampleData.demoEmail} / ${SampleData.demoPassword}',
-                  title: 'Demo mode',
-                  icon: Icons.science_outlined,
-                  color: context.cs.onSurfaceVariant,
-                ),
-                const SizedBox(height: 10),
-                SecondaryButton(
-                  label: 'Fill demo credentials',
-                  icon: Icons.bolt_rounded,
-                  onPressed: _useDemo,
-                ),
+                if (ref.watch(isDemoAuthProvider)) ...[
+                  InfoBanner(
+                    '${AppConstants.demoAccountNotice}\nTry ${SampleData.demoEmail} / ${SampleData.demoPassword}',
+                    title: 'Demo mode',
+                    icon: Icons.science_outlined,
+                    color: context.cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 10),
+                  SecondaryButton(
+                    label: 'Fill demo credentials',
+                    icon: Icons.bolt_rounded,
+                    onPressed: _useDemo,
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Wrap(
                   alignment: WrapAlignment.center,

@@ -2,12 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/geo_area.dart';
 import '../../data/models/risk_assessment.dart';
-import '../../data/repositories/repository_providers.dart';
+import '../risk_analysis/risk_analysis_repository.dart';
+import '../risk_analysis/risk_analysis_service.dart';
+import '../symptom_reporting/report_providers.dart';
 import '../authentication/auth_provider.dart';
 
 /// Single source of area + risk data for dashboard, map, details and analysis.
+/// Recomputed whenever local reports change, so the dashboard, map and
+/// analysis always reflect new submissions.
+final analysisProvider = FutureProvider<AnalysisResult>((ref) async {
+  await ref.watch(reportsProvider.future);
+  return ref.watch(riskAnalysisRepositoryProvider).analyze();
+});
+
 final areaRisksProvider = FutureProvider<List<AreaRisk>>(
-  (ref) => ref.watch(areaRepositoryProvider).areaRisks(),
+  (ref) async => (await ref.watch(analysisProvider.future)).risks,
 );
 
 final areaRiskProvider = Provider.family<AsyncValue<AreaRisk?>, String>((
